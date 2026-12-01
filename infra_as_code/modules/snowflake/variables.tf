@@ -41,3 +41,8 @@ variable "rfid_s3_bucket_name" {
   description = "S3 bucket name for cold RFID JSON logs (e.g., solaz-prod-rfid-telemetry)"
   type        = string
 }
+
+variable "postgres_s3_bucket_name" {
+  description = "S3 bucket name for PostgreSQL dumps (e.g., solaz-prod-postgres-dumps)"
+  type        = string
+}

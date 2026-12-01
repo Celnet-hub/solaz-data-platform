@@ -10,5 +10,7 @@ locals {
   }
 
   raw_tables = toset(["PATIENTS", "PROVIDERS", "CLAIMS", "ENCOUNTERS", "DIAGNOSES"])
+
+  solaz_s3_bucket = "solaz-supplychain-lake"
 }
 
