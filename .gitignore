@@ -1,3 +1,20 @@
-.terraform/
+# Terraform local caches, state, and variable files
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+*.tfvars.json
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Key material (store outside the repo)
 *.p8
 *.pub
+*.pem

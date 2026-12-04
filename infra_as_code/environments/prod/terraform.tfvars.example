@@ -1,0 +1,10 @@
+# Copy this file to terraform.tfvars (which is gitignored) and fill in your values.
+# Never commit terraform.tfvars or private key (.p8) files to Git.
+
+aws_region                 = "eu-central-1"
+snowflake_org_name         = "<your-snowflake-org-name>"
+snowflake_account_name     = "<your-snowflake-account-name>"
+snowflake_user             = "TERRAFORM_SVC"
+snowflake_warehouse        = "SOLAZ_PROD_WH"
+snowflake_private_key_path = "/home/<user>/.ssh/snowflake/terraform_svc.p8"
+s3_bucket_name             = "solaz-supplychain-lake-project"
