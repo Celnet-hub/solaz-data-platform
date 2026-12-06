@@ -1,4 +1,4 @@
-# Non-deprecated Parquet File Format for Airflow PostgreSQL S3 dumps
+# Parquet File Format for Airflow PostgreSQL S3 dumps
 resource "snowflake_file_format_parquet" "postgres_parquet" {
   database    = snowflake_database.solaz_db.name
   schema      = snowflake_schema.medallion["STG_POSTGRES"].name
@@ -7,7 +7,7 @@ resource "snowflake_file_format_parquet" "postgres_parquet" {
   comment     = "Parquet file format for structured PostgreSQL dumps landed in S3 by Airflow"
 }
 
-# Non-deprecated External S3 Stage pointing to s3://<bucket>/postgres-dumps/
+# External S3 Stage pointing to s3://<bucket>/postgres-dumps/
 resource "snowflake_stage_external_s3" "s3_postgres_dumps" {
   database            = snowflake_database.solaz_db.name
   schema              = snowflake_schema.medallion["STG_POSTGRES"].name
@@ -23,7 +23,33 @@ resource "snowflake_stage_external_s3" "s3_postgres_dumps" {
   depends_on = [time_sleep.wait_for_iam_propagation]
 }
 
-# Bronze Table: STG_POSTGRES.CUSTOMERS
+# Parquet File Format for Airflow Google Sheets S3 dumps
+resource "snowflake_file_format_parquet" "google_sheets_parquet" {
+  database    = snowflake_database.solaz_db.name
+  schema      = snowflake_schema.medallion["STG_GOOGLE_SHEETS"].name
+  name        = "GOOGLE_SHEETS_PARQUET_FORMAT"
+  compression = "SNAPPY"
+  comment     = "Parquet file format for structured Google Sheets dumps landed in S3 by Airflow"
+}
+
+# External S3 Stage pointing to s3://<bucket>/google-sheets-dumps/
+resource "snowflake_stage_external_s3" "s3_google_sheets_dumps" {
+  database            = snowflake_database.solaz_db.name
+  schema              = snowflake_schema.medallion["STG_GOOGLE_SHEETS"].name
+  name                = "S3_GOOGLE_SHEETS_STAGE"
+  url                 = local.google_sheets_s3_location
+  storage_integration = snowflake_storage_integration_aws.solaz_s3_integration.name
+  comment             = "External stage for declarative COPY INTO loads from Google Sheets S3 exports"
+
+  file_format {
+    format_name = snowflake_file_format_parquet.google_sheets_parquet.fully_qualified_name
+  }
+
+  depends_on = [time_sleep.wait_for_iam_propagation]
+}
+
+
+# Bronze Table: STG_POSTGRES.CUSTOMERS (matches PostgreSQL dim_customers)
 resource "snowflake_table" "postgres_customers" {
   database = snowflake_database.solaz_db.name
   schema   = snowflake_schema.medallion["STG_POSTGRES"].name
@@ -35,16 +61,8 @@ resource "snowflake_table" "postgres_customers" {
     type = "VARCHAR(16777216)"
   }
   column {
-    name = "EMAIL"
-    type = "VARCHAR(16777216)"
-  }
-  column {
-    name = "FULL_NAME"
-    type = "VARCHAR(16777216)"
-  }
-  column {
     name = "REGISTRATION_DATE"
-    type = "DATE"
+    type = "VARCHAR(16777216)"
   }
   column {
     name = "CUSTOMER_TIER"
@@ -63,10 +81,6 @@ resource "snowflake_table" "postgres_customers" {
     type = "BOOLEAN"
   }
   column {
-    name = "UPDATED_AT"
-    type = "TIMESTAMP_NTZ(9)"
-  }
-  column {
     name = "_LOADED_AT"
     type = "TIMESTAMP_NTZ(9)"
 
@@ -80,7 +94,7 @@ resource "snowflake_table" "postgres_customers" {
   }
 }
 
-# 4. Bronze Table: STG_POSTGRES.PRODUCTS
+# Bronze Table: STG_POSTGRES.PRODUCTS (matches PostgreSQL dim_products)
 resource "snowflake_table" "postgres_products" {
   database = snowflake_database.solaz_db.name
   schema   = snowflake_schema.medallion["STG_POSTGRES"].name
@@ -112,10 +126,6 @@ resource "snowflake_table" "postgres_products" {
     type = "NUMBER(12, 2)"
   }
   column {
-    name = "UPDATED_AT"
-    type = "TIMESTAMP_NTZ(9)"
-  }
-  column {
     name = "_LOADED_AT"
     type = "TIMESTAMP_NTZ(9)"
 
@@ -129,7 +139,7 @@ resource "snowflake_table" "postgres_products" {
   }
 }
 
-# 5. Bronze Table: STG_POSTGRES.ORDERS
+# Bronze Table: STG_POSTGRES.ORDERS (matches PostgreSQL app_orders)
 resource "snowflake_table" "postgres_orders" {
   database = snowflake_database.solaz_db.name
   schema   = snowflake_schema.medallion["STG_POSTGRES"].name
@@ -137,7 +147,7 @@ resource "snowflake_table" "postgres_orders" {
   comment  = "Raw landing table for digital D2C e-commerce orders"
 
   column {
-    name = "ORDER_ID"
+    name = "TRANSACTION_ID"
     type = "VARCHAR(16777216)"
   }
   column {
@@ -149,28 +159,32 @@ resource "snowflake_table" "postgres_orders" {
     type = "VARCHAR(16777216)"
   }
   column {
-    name = "ORDER_TIMESTAMP"
-    type = "TIMESTAMP_NTZ(9)"
-  }
-  column {
-    name = "ORDER_STATUS"
+    name = "TRANSACTION_TIMESTAMP"
     type = "VARCHAR(16777216)"
   }
   column {
-    name = "UNITS_ORDERED"
+    name = "SALES_CHANNEL"
+    type = "VARCHAR(16777216)"
+  }
+  column {
+    name = "UNITS_SOLD"
     type = "NUMBER(38, 0)"
   }
   column {
-    name = "GROSS_ORDER_AMOUNT_EUR"
+    name = "GROSS_REVENUE_EUR"
     type = "NUMBER(12, 2)"
   }
   column {
-    name = "PROMO_DISCOUNT_AMOUNT_EUR"
+    name = "PROMOTIONAL_DISCOUNT_EUR"
     type = "NUMBER(12, 2)"
   }
   column {
-    name = "UPDATED_AT"
-    type = "TIMESTAMP_NTZ(9)"
+    name = "SHRINKAGE_WRITEOFF_EUR"
+    type = "NUMBER(12, 2)"
+  }
+  column {
+    name = "NET_REVENUE_EUR"
+    type = "NUMBER(12, 2)"
   }
   column {
     name = "_LOADED_AT"
@@ -186,7 +200,7 @@ resource "snowflake_table" "postgres_orders" {
   }
 }
 
-# 6. Bronze Table: STG_GOOGLE_SHEETS.WHOLESALE_POS_LEDGER
+# Bronze Table: STG_GOOGLE_SHEETS.WHOLESALE_POS_LEDGER
 resource "snowflake_table" "google_sheets_wholesale_pos" {
   database = snowflake_database.solaz_db.name
   schema   = snowflake_schema.medallion["STG_GOOGLE_SHEETS"].name
@@ -194,11 +208,7 @@ resource "snowflake_table" "google_sheets_wholesale_pos" {
   comment  = "Raw landing table for daily B2B wholesale orders, POS price overrides, influencer giveaways, and shrinkage write-offs"
 
   column {
-    name = "LEDGER_ENTRY_ID"
-    type = "VARCHAR(16777216)"
-  }
-  column {
-    name = "EXTERNAL_ORDER_REFERENCE_ID"
+    name = "TRANSACTION_ID"
     type = "VARCHAR(16777216)"
   }
   column {
@@ -206,15 +216,15 @@ resource "snowflake_table" "google_sheets_wholesale_pos" {
     type = "VARCHAR(16777216)"
   }
   column {
-    name = "PARTNER_CUSTOMER_ID"
+    name = "CUSTOMER_ID"
     type = "VARCHAR(16777216)"
   }
   column {
-    name = "ENTRY_TIMESTAMP"
+    name = "TRANSACTION_TIMESTAMP"
     type = "VARCHAR(16777216)"
   }
   column {
-    name = "ENTRY_TYPE"
+    name = "SALES_CHANNEL"
     type = "VARCHAR(16777216)"
   }
   column {
@@ -226,11 +236,7 @@ resource "snowflake_table" "google_sheets_wholesale_pos" {
     type = "VARCHAR(16777216)"
   }
   column {
-    name = "WHOLESALE_OR_POS_DISCOUNT_EUR"
-    type = "VARCHAR(16777216)"
-  }
-  column {
-    name = "INFLUENCER_SEEDING_COST_EUR"
+    name = "PROMOTIONAL_DISCOUNT_EUR"
     type = "VARCHAR(16777216)"
   }
   column {
@@ -238,11 +244,15 @@ resource "snowflake_table" "google_sheets_wholesale_pos" {
     type = "VARCHAR(16777216)"
   }
   column {
+    name = "NET_REVENUE_EUR"
+    type = "VARCHAR(16777216)"
+  }
+  column {
     name = "NOTES"
     type = "VARCHAR(16777216)"
   }
   column {
-    name = "_SYNCED_AT"
+    name = "_LOADED_AT"
     type = "TIMESTAMP_NTZ(9)"
 
     default {
@@ -250,11 +260,7 @@ resource "snowflake_table" "google_sheets_wholesale_pos" {
     }
   }
   column {
-    name = "_ROW_NUMBER"
-    type = "NUMBER(38, 0)"
-  }
-  column {
-    name = "_SHEET_TAB"
+    name = "_SOURCE_FILE_NAME"
     type = "VARCHAR(16777216)"
   }
 }

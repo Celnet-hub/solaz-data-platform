@@ -289,6 +289,16 @@ resource "snowflake_grant_privileges_to_account_role" "airflow_postgres_stage_us
     object_name = snowflake_stage_external_s3.s3_postgres_dumps.fully_qualified_name
   }
 }
+resource "snowflake_grant_privileges_to_account_role" "airflow_google_sheets_stage_usage" {
+  provider          = snowflake.securityadmin
+  privileges        = ["USAGE", "READ"]
+  account_role_name = snowflake_account_role.airflow_role.name
+
+  on_schema_object {
+    object_type = "STAGE"
+    object_name = snowflake_stage_external_s3.s3_google_sheets_dumps.fully_qualified_name
+  }
+}
 
 resource "snowflake_grant_privileges_to_account_role" "airflow_rfid_stage_usage" {
   provider          = snowflake.securityadmin
@@ -312,6 +322,17 @@ resource "snowflake_grant_privileges_to_account_role" "airflow_postgres_file_for
   }
 }
 
+resource "snowflake_grant_privileges_to_account_role" "airflow_google_sheets_file_format_usage" {
+  provider          = snowflake.securityadmin
+  privileges        = ["USAGE"]
+  account_role_name = snowflake_account_role.airflow_role.name
+
+  on_schema_object {
+    object_type = "FILE FORMAT"
+    object_name = snowflake_file_format_parquet.google_sheets_parquet.fully_qualified_name
+  }
+}
+
 resource "snowflake_grant_privileges_to_account_role" "airflow_rfid_file_format_usage" {
   provider          = snowflake.securityadmin
   privileges        = ["USAGE"]
@@ -323,13 +344,17 @@ resource "snowflake_grant_privileges_to_account_role" "airflow_rfid_file_format_
   }
 }
 
-resource "snowflake_grant_privileges_to_account_role" "airflow_external_table_select" {
-  provider          = snowflake.securityadmin
-  privileges        = ["SELECT"]
-  account_role_name = snowflake_account_role.airflow_role.name
+# Uses default SYSADMIN provider (the managed-access schema owner) so both
+# ownership transfer on apply and ownership revert on destroy satisfy Snowflake's
+# managed-access schema ownership rules.
+resource "snowflake_grant_ownership" "airflow_external_table_ownership" {
+  account_role_name   = snowflake_account_role.airflow_role.name
+  outbound_privileges = "COPY"
 
-  on_schema_object {
+  on {
     object_type = "EXTERNAL TABLE"
     object_name = snowflake_external_table.inventory_rfid_scans_ext.fully_qualified_name
   }
+
+  depends_on = [snowflake_grant_account_role.airflow_role_to_sysadmin]
 }
