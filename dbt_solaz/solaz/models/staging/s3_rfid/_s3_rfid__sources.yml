@@ -1,0 +1,10 @@
+version: 2
+
+sources:
+  - name: s3_rfid
+    description: Cold S3 JSON telemetry from logistics centers and retail boutique RFID smart-tags exposed as a partitioned Snowflake external table.
+    database: "{{ target.database }}"
+    schema: STG_S3_RFID
+    tables:
+      - name: inventory_rfid_scans_ext
+        description: Partitioned external table containing semi-structured JSON RFID garment movement events partitioned by partition_date.
