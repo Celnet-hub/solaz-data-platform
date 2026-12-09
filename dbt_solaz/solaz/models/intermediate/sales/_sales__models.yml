@@ -1,0 +1,56 @@
+version: 2
+
+models:
+  - name: int_sales__omnichannel_unioned
+    description: Unified omnichannel transaction stream combining PostgreSQL e-commerce orders and Google Sheets wholesale, influencer seeding, and shrinkage write-off entries with a composite surrogate key.
+    columns:
+      - name: transaction_mapping_key
+        description: Deterministic MD5 composite key over transaction_id, sku_id, customer_id, and sales_channel.
+        data_tests:
+          - unique
+          - not_null
+      - name: transaction_id
+        description: Source transaction identifier.
+        data_tests:
+          - unique
+          - not_null
+      - name: sku_id
+        description: SKU identifier referencing the product catalog.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_postgres__products')
+                field: sku_id
+      - name: customer_id
+        description: Customer or partner identifier (warn-level referential check due to incomplete upstream customer snapshot).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_postgres__customers')
+                field: customer_id
+              config:
+                severity: warn
+      - name: transaction_timestamp
+        description: Timestamp of the sales or ledger event.
+        data_tests:
+          - not_null
+      - name: transaction_date
+        description: Calendar date derived from transaction_timestamp.
+        data_tests:
+          - not_null
+      - name: sales_channel
+        description: Originating sales channel.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['postgres_ecommerce_app', 'google_sheets_wholesale_pos']
+      - name: sales_event_type
+        description: Business classification of the transaction event.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['ecommerce_order', 'b2b_wholesale_order', 'influencer_seeding', 'shrinkage_writeoff', 'other_manual_entry']

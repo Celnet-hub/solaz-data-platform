@@ -1,14 +1,14 @@
-# Non-deprecated JSON GZIP File Format for semi-structured RFID sensor pings
+# JSON GZIP File Format for semi-structured RFID sensor pings
 resource "snowflake_file_format_json" "rfid_json_gzip" {
   database          = snowflake_database.solaz_db.name
   schema            = snowflake_schema.medallion["STG_S3_RFID"].name
   name              = "RFID_JSON_GZIP_FORMAT"
-  compression       = "GZIP"
+  compression       = "AUTO"
   strip_outer_array = "true"
-  comment           = "JSON GZIP file format for compressed S3 RFID telemetry"
+  comment           = "JSON file format for S3 RFID telemetry"
 }
 
-# Non-deprecated External S3 Stage pointing to s3://<bucket>/events/
+# External S3 Stage pointing to s3://<bucket>/events/
 resource "snowflake_stage_external_s3" "s3_rfid_cold" {
   database            = snowflake_database.solaz_db.name
   schema              = snowflake_schema.medallion["STG_S3_RFID"].name
@@ -37,7 +37,7 @@ resource "snowflake_external_table" "inventory_rfid_scans_ext" {
   column {
     name = "PARTITION_DATE"
     type = "DATE"
-    as   = "TO_DATE(SPLIT_PART(SPLIT_PART(METADATA$FILENAME, '=', 2), '/', 1), 'YYYY-MM-DD')"
+    as   = "TO_DATE(SPLIT_PART(SPLIT_PART(METADATA$FILENAME, 'year=', 2), '/', 1) || '-' || SPLIT_PART(SPLIT_PART(METADATA$FILENAME, 'month=', 2), '/', 1) || '-' || SPLIT_PART(SPLIT_PART(METADATA$FILENAME, 'day=', 2), '/', 1), 'YYYY-MM-DD')"
   }
 
   partition_by = ["PARTITION_DATE"]

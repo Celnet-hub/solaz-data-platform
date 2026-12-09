@@ -1,0 +1,66 @@
+version: 2
+
+models:
+  - name: int_inventory__rfid_scans_enriched
+    description: RFID garment scan events enriched with facility type classification and product catalog attributes.
+    columns:
+      - name: scan_id
+        description: Unique RFID scan event identifier.
+        data_tests:
+          - unique
+          - not_null
+      - name: sku_id
+        description: SKU identifier referencing the product catalog.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_postgres__products')
+                field: sku_id
+      - name: facility_id
+        description: Logistics hub or flagship boutique identifier.
+        data_tests:
+          - not_null
+      - name: facility_type
+        description: Derived facility classification (Logistics Center vs. Flagship Store).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Logistics Center', 'Flagship Store', 'Other Facility']
+      - name: scan_timestamp
+        description: Timestamp when the RFID tag scan occurred.
+        data_tests:
+          - not_null
+      - name: scan_date
+        description: Calendar date derived from scan_timestamp.
+        data_tests:
+          - not_null
+      - name: rfid_tag_status
+        description: Status of the garment RFID tag at scan time.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Active', 'Sold']
+
+  - name: int_inventory__sku_current_stock
+    description: Pre-aggregated RFID inventory counts at 1 row per SKU grain to prevent join fan-out in downstream Gold marts.
+    columns:
+      - name: sku_id
+        description: Unique SKU identifier.
+        data_tests:
+          - unique
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_postgres__products')
+                field: sku_id
+      - name: current_inventory_stock_count
+        description: Total count of active RFID-tagged garments for the SKU.
+        data_tests:
+          - not_null
+      - name: total_rfid_scans
+        description: Total count of RFID scan events observed for the SKU.
+        data_tests:
+          - not_null

@@ -1,0 +1,30 @@
+version: 2
+
+models:
+  - name: stg_google_sheets__wholesale_pos_ledger
+    description: Cleaned and safely type-cast daily Wholesale & Boutique Operations ledger entries from Google Sheets.
+    columns:
+      - name: transaction_id
+        description: Unique transaction identifier for the manual ledger entry.
+        data_tests:
+          - unique
+          - not_null
+      - name: sku_id
+        description: SKU referenced in the wholesale order, giveaway, or shrinkage entry.
+        data_tests:
+          - not_null
+      - name: customer_id
+        description: Partner or customer identifier recorded on the ledger row.
+        data_tests:
+          - not_null
+      - name: transaction_timestamp
+        description: Timestamp recorded for the wholesale or POS ledger event.
+        data_tests:
+          - not_null
+      - name: sales_channel
+        description: Sales channel identifier for Google Sheets wholesale and POS operations.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['google_sheets_wholesale_pos']

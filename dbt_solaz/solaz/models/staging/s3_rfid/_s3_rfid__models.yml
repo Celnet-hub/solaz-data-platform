@@ -1,0 +1,41 @@
+version: 2
+
+models:
+  - name: stg_s3_rfid__inventory_rfid_scans
+    description: Parsed and typed RFID garment scan events from the partitioned S3 external table.
+    columns:
+      - name: scan_id
+        description: Unique RFID scan event identifier.
+        data_tests:
+          - unique
+          - not_null
+      - name: sku_id
+        description: SKU identifier of the scanned garment.
+        data_tests:
+          - not_null
+      - name: facility_id
+        description: Logistics hub or flagship store facility identifier.
+        data_tests:
+          - not_null
+      - name: scan_timestamp
+        description: Timestamp when the RFID tag scan occurred.
+        data_tests:
+          - not_null
+      - name: scan_type
+        description: Physical supply chain event type.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Warehouse Check-In', 'Boutique Transfer', 'Shelf Placement', 'Point-of-Sale Checkout']
+      - name: rfid_tag_status
+        description: Current status of the garment RFID tag at scan time.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Active', 'Sold']
+      - name: partition_date
+        description: Date extracted from the S3 Hive-style partition path.
+        data_tests:
+          - not_null

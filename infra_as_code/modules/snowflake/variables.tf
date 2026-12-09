@@ -70,7 +70,7 @@ variable "google_sheets_s3_prefix" {
 variable "rfid_s3_prefix" {
   description = "S3 prefix for partitioned cold RFID JSON telemetry logs"
   type        = string
-  default     = "events/"
+  default     = "telemetry/rfid_scans/"
 }
 
 variable "ssm_parameter_prefix" {

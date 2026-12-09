@@ -1,0 +1,18 @@
+# Copy this file to terraform.tfvars (which is gitignored) and fill in your values.
+# Never commit terraform.tfvars or API tokens to Git.
+
+aws_region           = "eu-central-1"
+dbt_cloud_host_url   = "https://cloud.getdbt.com/api"
+dbt_cloud_account_id = 000000 # Replace with your numeric dbt Cloud Account ID
+dbt_cloud_token      = "<your-dbt-cloud-api-token>"
+
+snowflake_account = "FNCWXVE-UU56570"
+git_remote_url    = "https://github.com/Celnet-hub/solaz-data-platform.git"
+
+# Optional: Set your GitHub App installation ID to enable native PR Slim-CI webhooks.
+# Leave as null to use an SSH deploy key (Terraform will output repository_deploy_key).
+github_installation_id = null
+
+# Keep false until infra_as_code/environments/prod is applied and
+# /solaz/prod/snowflake/dbt/private_key exists in AWS SSM.
+enable_prod_environment = false

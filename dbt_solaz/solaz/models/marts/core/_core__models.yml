@@ -1,0 +1,173 @@
+version: 2
+
+models:
+  - name: dim_customers
+    description: Master customer dimension covering D2C retail shoppers and B2B wholesale boutique accounts.
+    columns:
+      - name: customer_id
+        description: Unique customer identifier.
+        data_tests:
+          - unique
+          - not_null
+      - name: customer_tier
+        description: Customer segment (D2C Retail vs. B2B Wholesale Boutique).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['D2C Retail', 'B2B Wholesale Boutique']
+
+  - name: dim_products
+    description: Comprehensive SKU product catalog with material composition, baseline manufacturing cost, and retail MSRP.
+    columns:
+      - name: sku_id
+        description: Unique SKU identifier.
+        data_tests:
+          - unique
+          - not_null
+      - name: category
+        description: Product category.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Accessories', 'Footwear', 'Activewear', 'Outerwear']
+      - name: manufacturing_cost_eur
+        description: Baseline unit manufacturing cost in EUR.
+        data_tests:
+          - not_null
+      - name: retail_msrp_eur
+        description: Recommended retail price in EUR.
+        data_tests:
+          - not_null
+
+  - name: fact_inventory_rfid_scans
+    description: Incremental supply chain event fact table tracking physical garment RFID movements from warehouse to boutique shelf.
+    columns:
+      - name: scan_id
+        description: Unique RFID scan event identifier.
+        data_tests:
+          - unique
+          - not_null
+      - name: sku_id
+        description: SKU identifier referencing dim_products.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: sku_id
+      - name: facility_id
+        description: Logistics hub or flagship store identifier.
+        data_tests:
+          - not_null
+      - name: scan_timestamp
+        description: Timestamp of the RFID tag scan.
+        data_tests:
+          - not_null
+      - name: rfid_tag_status
+        description: RFID tag status at scan time (Active or Sold).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['Active', 'Sold']
+
+  - name: fact_omnichannel_sales
+    description: Unified omnichannel sales and adjustment ledger combining PostgreSQL e-commerce orders and Google Sheets wholesale, seeding, and shrinkage records.
+    columns:
+      - name: transaction_mapping_key
+        description: Composite surrogate key over transaction_id, sku_id, customer_id, and sales_channel.
+        data_tests:
+          - unique
+          - not_null
+      - name: transaction_id
+        description: Source transaction identifier.
+        data_tests:
+          - unique
+          - not_null
+      - name: sku_id
+        description: SKU identifier referencing dim_products.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: sku_id
+      - name: customer_id
+        description: Customer or partner identifier (warn-level check due to incomplete upstream customer snapshot).
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_customers')
+                field: customer_id
+              config:
+                severity: warn
+      - name: sales_channel
+        description: Originating sales channel.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['postgres_ecommerce_app', 'google_sheets_wholesale_pos']
+      - name: units_sold
+        description: Units sold or written off in the transaction.
+        data_tests:
+          - not_null
+      - name: net_revenue_eur
+        description: Net revenue in EUR.
+        data_tests:
+          - not_null
+
+  - name: fct_daily_sku_profitability
+    description: Executive Gold Mart aggregating daily unit economics, net profit margin, and active RFID stock count by date, SKU, sales channel, and customer tier.
+    columns:
+      - name: daily_sku_profitability_key
+        description: Deterministic surrogate key at the date + sku_id + sales_channel + customer_tier grain.
+        data_tests:
+          - unique
+          - not_null
+      - name: date
+        description: Calendar date of the aggregated transactions.
+        data_tests:
+          - not_null
+      - name: sku_id
+        description: SKU identifier referencing dim_products.
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_products')
+                field: sku_id
+      - name: category
+        description: Product category from dim_products.
+        data_tests:
+          - not_null
+      - name: sales_channel
+        description: Sales channel.
+        data_tests:
+          - not_null
+      - name: customer_tier
+        description: Customer segment (D2C Retail, B2B Wholesale Boutique, or Unknown when unmapped).
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['D2C Retail', 'B2B Wholesale Boutique', 'Unknown']
+      - name: total_units_sold
+        description: Sum of units sold or written off on that date for the slice.
+        data_tests:
+          - not_null
+      - name: total_net_revenue_eur
+        description: Total net revenue in EUR.
+        data_tests:
+          - not_null
+      - name: total_manufacturing_cost_eur
+        description: Total baseline manufacturing COGS in EUR.
+        data_tests:
+          - not_null
+      - name: current_inventory_stock_count
+        description: Current active RFID garment count for the SKU.
+        data_tests:
+          - not_null
